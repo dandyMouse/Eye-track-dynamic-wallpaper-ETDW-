@@ -1,9 +1,10 @@
 import { Color, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { createCalibration } from './calibration.js';
 import { config } from './config.js';
 import { buildGreybox, disposeGroup } from './greybox.js';
 import { createMouse } from './mouse.js';
 import { applyOffAxis } from './offaxis.js';
-import { viewportCm } from './screen.js';
+import { isCalibrated, viewportCm } from './screen.js';
 import { glide } from './smoothing.js';
 
 const renderer = new WebGLRenderer({ canvas: document.querySelector('#view'), antialias: true });
@@ -32,12 +33,14 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+const calibration = createCalibration(resize);
 const keys = {
+  k: () => calibration.toggle(),
   f: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
   h: () => { hud.hidden = !hud.hidden; },
 };
 addEventListener('keydown', (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input')) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input[type=number]')) return;
   keys[e.key.toLowerCase()]?.();
 });
 
@@ -56,6 +59,6 @@ renderer.setAnimationLoop(() => {
 
   if (now > nextReadout) {
     nextReadout = now + 200;
-    readout.textContent = `mouse | eye ${eye.x.toFixed(1)}, ${eye.y.toFixed(1)}, ${eye.z.toFixed(1)} cm | ${fps.toFixed(0)} fps`;
+    readout.textContent = `mouse | eye ${eye.x.toFixed(1)}, ${eye.y.toFixed(1)}, ${eye.z.toFixed(1)} cm | ${fps.toFixed(0)} fps${isCalibrated() ? '' : ' | screen size is a guess, press K'}`;
   }
 });

@@ -2,10 +2,24 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
 #view { display: block; width: 100vw; height: 100vh; }
 
 #hud {
-  position: fixed; left: 16px; bottom: 16px; padding: 10px 12px; border-radius: 6px;
+  position: fixed; left: 50%; bottom: 16px; translate: -50% 0; padding: 10px 12px; border-radius: 6px;
   background: rgb(15 16 18 / 0.85); color: #d9dce1; font: 13px/1.7 system-ui, sans-serif;
 }
 #hud[hidden] { display: none; }
 #readout { font-variant-numeric: tabular-nums; }
 kbd { padding: 0 5px; border: 1px solid #666b75; border-radius: 3px; font: inherit; }
 kbd:not(:first-child) { margin-left: 8px; }
+
+#calibration {
+  position: fixed; inset: 0; margin: auto; width: fit-content; min-width: 420px; height: fit-content;
+  max-height: 100vh; overflow: auto; box-sizing: border-box; padding: 24px; border-radius: 8px;
+  background: #1f2125; color: #e6e8eb; font: 15px/1.5 system-ui, sans-serif;
+}
+#calibration[hidden] { display: none; }
+#calibration h1 { margin: 0 0 4px; font-size: 18px; }
+#calibration p { margin: 0 0 14px; max-width: 52ch; }
+#card { aspect-ratio: 85.6 / 53.98; box-sizing: border-box; border: 2px solid #ff8a1f; border-radius: 12px; }
+#card-size { display: block; width: 100%; margin: 16px 0; accent-color: #ff8a1f; }
+#calibration button {
+  padding: 8px 14px; border: 0; border-radius: 5px; background: #ff8a1f; color: #1a1206; font: inherit; cursor: pointer;
+}
