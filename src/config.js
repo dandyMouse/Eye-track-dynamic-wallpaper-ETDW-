@@ -6,4 +6,10 @@ export const config = {
 
   // Where the eyes are assumed to be when nothing is tracking them.
   restingEye: { x: 0, y: 0, z: 60 },
+
+  // The eye is never allowed closer or further than this.
+  limits: { minZ: 20, maxZ: 200 },
+
+  // How far the pointer moves the eye at the edges of the window.
+  mouse: { reachX: 30, reachY: 18 },
 };
