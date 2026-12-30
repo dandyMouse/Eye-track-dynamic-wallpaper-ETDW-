@@ -2,8 +2,8 @@ import { cmPerPx, saveCmPerPx, screenCm } from './screen.js';
 
 const CARD_WIDTH_CM = 8.56; // ISO/IEC 7810 ID-1: every bank card and most ID cards
 
-/** Panel where the user matches an on-screen card to a real one. */
-export function createCalibration(onChange) {
+/** Panel for matching a real bank card, then a measured viewing distance. */
+export function createCalibration(onChange, onDistance) {
   const panel = document.querySelector('#calibration');
   const card = document.querySelector('#card');
   const slider = document.querySelector('#card-size');
@@ -21,6 +21,13 @@ export function createCalibration(onChange) {
     draw();
     saveCmPerPx(CARD_WIDTH_CM / Number(slider.value));
     onChange();
+  });
+  document.querySelector('#distance-set').addEventListener('click', () => {
+    const input = document.querySelector('#distance');
+    const message = input.checkValidity() && input.value
+      ? (onDistance(Number(input.value)) ? 'Saved.' : 'No face in view. Is the webcam on?')
+      : 'Enter 25 to 150 cm.';
+    document.querySelector('#distance-result').textContent = message;
   });
   document.querySelector('#calibration-close').addEventListener('click', () => { panel.hidden = true; });
 

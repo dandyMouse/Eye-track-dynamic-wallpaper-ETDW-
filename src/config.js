@@ -12,4 +12,15 @@ export const config = {
 
   // How far the pointer moves the eye at the edges of the window.
   mouse: { reachX: 30, reachY: 18 },
+
+  webcam: {
+    offsetX: 0, // lens position relative to the screen's centre
+    aboveScreen: 1, // lens height above the top edge of the picture
+    defaultHfov: 65, // horizontal field of view, replaced by calibration
+    eyeSpacingCm: 6.3, // adult average
+    smoothing: {
+      sideways: { minCutoff: 1.2, beta: 0.2 },
+      distance: { minCutoff: 0.6, beta: 0.08 }, // noisier, so smoothed harder
+    },
+  },
 };

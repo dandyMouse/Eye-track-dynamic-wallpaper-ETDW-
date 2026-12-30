@@ -6,6 +6,7 @@ import { createMouse } from './mouse.js';
 import { applyOffAxis } from './offaxis.js';
 import { isCalibrated, viewportCm } from './screen.js';
 import { glide } from './smoothing.js';
+import { createWebcam } from './webcam.js';
 
 const renderer = new WebGLRenderer({ canvas: document.querySelector('#view'), antialias: true });
 const scene = new Scene();
@@ -13,6 +14,9 @@ scene.background = new Color(0x1a1b1e);
 const camera = new PerspectiveCamera();
 
 const mouse = createMouse();
+const webcam = createWebcam();
+let mode = 'mouse'; // 'mouse', 'starting' or 'webcam'
+let notice = '';
 const readout = document.querySelector('#readout');
 const hud = document.querySelector('#hud');
 const eye = { ...config.restingEye };
@@ -33,8 +37,47 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
-const calibration = createCalibration(resize);
+const calibration = createCalibration(resize, (cm) => webcam.calibrate(cm));
+
+async function toggleWebcam() {
+  if (mode === 'starting') return;
+  notice = '';
+  if (mode === 'webcam') {
+    webcam.stop();
+    mode = 'mouse';
+    return;
+  }
+  mode = 'starting';
+  try {
+    await webcam.start();
+    mode = 'webcam';
+  } catch (error) {
+    console.error(error);
+    notice = error.message;
+    mode = 'mouse';
+  }
+}
+
+/** Where the eye should be, relative to the centre of the area we draw in. */
+function targetEye() {
+  if (mode !== 'webcam') return { target: mouse.read(), seconds: 0.04 };
+  const head = webcam.read();
+  if (!head) return { target: config.restingEye, seconds: 0.6 }; // face lost: drift home
+  const { x, y } = viewportCm();
+  return { target: { x: head.x - x, y: head.y - y, z: head.z }, seconds: 0.025 };
+}
+
+function status() {
+  if (mode === 'starting') return 'starting webcam...';
+  if (mode === 'mouse') return 'mouse';
+  if (!webcam.tracking()) return 'webcam, no face in view';
+  const { cameraFps, detectMs } = webcam.stats;
+  return `webcam ${cameraFps.toFixed(0)} fps, ${detectMs.toFixed(0)} ms`;
+}
+
 const keys = {
+  w: toggleWebcam,
+  c: () => { notice = webcam.centre() ? '' : 'Turn the webcam on and face it to centre.'; },
   k: () => calibration.toggle(),
   f: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
   h: () => { hud.hidden = !hud.hidden; },
@@ -53,12 +96,13 @@ renderer.setAnimationLoop(() => {
   last = now;
   fps += (1 / dt - fps) * 0.05;
 
-  glide(eye, mouse.read(), dt, 0.04);
+  const { target, seconds } = targetEye();
+  glide(eye, target, dt, seconds);
   applyOffAxis(camera, eye, view);
   renderer.render(scene, camera);
 
   if (now > nextReadout) {
     nextReadout = now + 200;
-    readout.textContent = `mouse | eye ${eye.x.toFixed(1)}, ${eye.y.toFixed(1)}, ${eye.z.toFixed(1)} cm | ${fps.toFixed(0)} fps${isCalibrated() ? '' : ' | screen size is a guess, press K'}`;
+    readout.textContent = `${status()} | eye ${eye.x.toFixed(1)}, ${eye.y.toFixed(1)}, ${eye.z.toFixed(1)} cm | ${fps.toFixed(0)} fps${isCalibrated() ? '' : ' | screen size is a guess, press K'}${notice && ` | ${notice}`}`;
   }
 });

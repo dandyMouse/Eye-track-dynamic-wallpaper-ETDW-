@@ -2,7 +2,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
 #view { display: block; width: 100vw; height: 100vh; }
 
 #hud {
-  position: fixed; left: 50%; bottom: 16px; translate: -50% 0; padding: 10px 12px; border-radius: 6px;
+  position: fixed; left: 50%; bottom: 16px; translate: -50% 0; width: max-content; max-width: 96vw; box-sizing: border-box; padding: 10px 12px; border-radius: 6px;
   background: rgb(15 16 18 / 0.85); color: #d9dce1; font: 13px/1.7 system-ui, sans-serif;
 }
 #hud[hidden] { display: none; }
@@ -23,3 +23,5 @@ kbd:not(:first-child) { margin-left: 8px; }
 #calibration button {
   padding: 8px 14px; border: 0; border-radius: 5px; background: #ff8a1f; color: #1a1206; font: inherit; cursor: pointer;
 }
+#calibration .row { display: flex; align-items: center; gap: 12px; }
+#distance { width: 5em; padding: 6px; border: 1px solid #666b75; border-radius: 4px; background: #111; color: inherit; font: inherit; }
