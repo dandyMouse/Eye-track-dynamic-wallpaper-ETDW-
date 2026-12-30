@@ -12,7 +12,8 @@ Double-click `start.bat`, or:
 
 Then open http://localhost:5173 in Chrome or Edge. Needs Node.js 22.12 or newer.
 
-The first run downloads MediaPipe's face model (3.6 MB). Webcam frames never leave the computer.
+The first run downloads MediaPipe's face model (3.6 MB). After that nothing is sent
+anywhere: webcam frames are processed in the page, and the page blocks MediaPipe's usage metrics.
 
 ## Set it up once
 

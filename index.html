@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Network requests may only go to this page's own server. MediaPipe otherwise reports usage metrics to Google. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' ws://localhost:5173 blob: data:" />
     <title>ETDW</title>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
