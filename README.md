@@ -23,6 +23,16 @@ The first run downloads MediaPipe's face model (3.6 MB). Webcam frames never lea
 Press `C` any time to re-centre on where you are sitting. Calibration is saved in the
 browser. The webcam is assumed to be top centre; change that in `src/config.js`.
 
+## Models
+
+`1`, `2`, `3` switch between the mech candidates and `G` shows the grey-box test pattern.
+
+- `blender/blockout/*.blend` can be opened and edited; the page loads `public/models/*.glb`.
+- `blender/build.py` regenerates both from code, overwriting `blender/blockout`:
+  `blender --background --factory-startup --python blender/build.py`
+- 1 Blender unit = 1 screen height. Front faces -Y. Keep the object names
+  Head, Jaw, Armour, Frame and Lens: the page will animate them.
+
 ## Working on it
 
 - One branch per feature, merged to `main` with a merge commit once it works.
