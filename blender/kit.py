@@ -3,6 +3,7 @@
 Units: 1 = one screen height. Blender axes: +X right, +Z up, -Y towards the viewer.
 The glTF exporter turns that into three.js axes (+Y up, +Z towards the viewer).
 """
+import bisect
 import math
 
 import bpy
@@ -11,12 +12,15 @@ from mathutils import Euler, Matrix, Vector
 
 PALETTE = {
     # name: (base colour, metallic, roughness, emission strength)
-    "Armour": ((0.62, 0.64, 0.68), 0.55, 0.38, 0),
-    "Trim": ((0.20, 0.21, 0.24), 0.6, 0.45, 0),
+    "Armour": ((0.50, 0.52, 0.56), 0.55, 0.38, 0),
+    "Armour2": ((0.16, 0.17, 0.21), 0.6, 0.42, 0),
+    "Accent": ((0.80, 0.22, 0.03), 0.2, 0.45, 0),
+    "Steel": ((0.55, 0.56, 0.58), 1.0, 0.25, 0),
+    "Trim": ((0.09, 0.095, 0.115), 0.6, 0.45, 0),
     "Frame": ((0.07, 0.075, 0.09), 0.5, 0.5, 0),
-    "Lens": ((1.0, 0.42, 0.08), 0.0, 0.3, 1.6),
-    "Wall": ((0.045, 0.05, 0.065), 0.1, 0.75, 0),
-    "Trace": ((0.15, 0.16, 0.19), 0.3, 0.55, 0),
+    "Lens": ((0.62, 0.17, 0.008), 0.0, 0.45, 1.5),
+    "Wall": ((0.030, 0.033, 0.045), 0.1, 0.75, 0),
+    "Trace": ((0.11, 0.12, 0.15), 0.3, 0.55, 0),
     "Tag": ((0.88, 0.88, 0.85), 0.0, 0.7, 0),
 }
 
@@ -43,6 +47,74 @@ def place(x=0, y=0, z=0, rx=0, ry=0, rz=0):
     """Transform from a position and rotations in degrees."""
     turn = Euler([math.radians(a) for a in (rx, ry, rz)]).to_matrix().to_4x4()
     return Matrix.Translation((x, y, z)) @ turn
+
+
+def spline(path, t):
+    """Point and unit direction at `t` (0-1) on a Catmull-Rom curve through `path`."""
+    pts = [Vector(p) for p in path]
+    pts = [pts[0] * 2 - pts[1], *pts, pts[-1] * 2 - pts[-2]]
+    spans = len(pts) - 3
+    u = min(max(t, 0), 1) * spans
+    i = min(int(u), spans - 1)
+    u -= i
+    a, b, c, d = pts[i:i + 4]
+    point = 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u ** 2 + (3 * b - a - 3 * c + d) * u ** 3)
+    ahead = 0.5 * ((c - a) + 2 * (2 * a - 5 * b + 4 * c - d) * u + 3 * (3 * b - a - 3 * c + d) * u ** 2)
+    return point, ahead.normalized()
+
+
+class Surface:
+    """The skin of a loft, addressed as (u, t) so plates and fittings can be mounted on it.
+
+    u goes round it: 0 front, 0.25 the +X side, 0.5 back. t goes from the first ring (0) to the last (1).
+    """
+
+    def __init__(self, rings):
+        self.rings = rings
+        run = [0]
+        for a, b in zip(rings, rings[1:]):
+            run.append(run[-1] + math.dist((a[0], a[2]), (b[0], b[2])))
+        self.length = run[-1]
+        self.stops = [r / self.length for r in run]
+        # Even spacing round the middle ring, so squarish shapes don't bunch up.
+        ring, steps = self.ring(0.5), 720
+        self.table, total, last = [0], 0, self.on_ring(ring, -math.pi / 2)
+        for i in range(1, steps + 1):
+            here = self.on_ring(ring, -math.pi / 2 + math.tau * i / steps)
+            total += (here - last).length
+            self.table.append(total)
+            last = here
+        self.girth = total
+
+    def ring(self, t):
+        for i in range(len(self.stops) - 1):
+            if t <= self.stops[i + 1] or i == len(self.stops) - 2:
+                f = (t - self.stops[i]) / (self.stops[i + 1] - self.stops[i])
+                return [a + (b - a) * f for a, b in zip(self.rings[i], self.rings[i + 1])]
+
+    @staticmethod
+    def on_ring(ring, angle):
+        z, hx, front, back, p = ring
+        c, s = math.cos(angle), math.sin(angle)
+        return Vector((math.copysign(abs(c) ** (2 / p), c) * hx, math.copysign(abs(s) ** (2 / p), s) * (back if s > 0 else front), z))
+
+    def point(self, u, t):
+        want = (u % 1) * self.girth
+        i = min(bisect.bisect_right(self.table, want), len(self.table) - 1)
+        lo, hi = self.table[i - 1], self.table[i]
+        step = i - 1 + (want - lo) / (hi - lo)
+        return self.on_ring(self.ring(t), -math.pi / 2 + math.tau * step / (len(self.table) - 1))
+
+    def mount(self, u, t, lift=0.0, turn=0):
+        """Transform sitting on the skin: local -Y points straight out, local X runs round it."""
+        e = 0.004
+        x = (self.point(u + e, t) - self.point(u - e, t)).normalized()
+        climb = self.point(u, min(1, t + e)) - self.point(u, max(0, t - e))
+        out = x.cross(climb).normalized()
+        z = x.cross(-out)
+        m = Matrix((x, -out, z)).transposed().to_4x4()
+        m.translation = self.point(u, t) + out * lift
+        return m @ Matrix.Rotation(math.radians(turn), 4, "Y")
 
 
 class Part:
@@ -126,6 +198,50 @@ class Part:
             e = seg * 4
             f += [(3, 2, 1, 0), (e, e + 1, e + 2, e + 3)]
         return self.add(v, f, mat, at, mirror)
+
+    def panel(self, skin, u0, u1, t0, t1, mat, height=0.006, gap=0.005, lift=0.0, at=None, mirror=False):
+        """Armour plate that follows `skin` between two u and two t values, leaving a seam around it."""
+        gu, gt = gap / 2 / skin.girth, gap / 2 / skin.length
+        u0, u1, t0, t1 = u0 + gu, u1 - gu, t0 + gt, t1 - gt
+        cols = max(2, math.ceil((u1 - u0) * 44))
+        us = [u0 + (u1 - u0) * i / cols for i in range(cols + 1)]
+        ts = [t0] + [t for t in skin.stops if t0 + 0.01 < t < t1 - 0.01] + [t1]
+        verts, faces, n = [], [], len(us)
+        for level in (lift + height, lift - 0.002):
+            for t in ts:
+                verts += [skin.mount(u, t, level).translation for u in us]
+        base = n * len(ts)
+        for r in range(len(ts) - 1):
+            for c in range(cols):
+                a = r * n + c
+                faces.append((a, a + 1, a + n + 1, a + n))
+        edge = list(range(n)) + [r * n + n - 1 for r in range(1, len(ts))]
+        edge += [base - 1 - c for c in range(1, n)] + [r * n for r in range(len(ts) - 2, 0, -1)]
+        for a, b in zip(edge, edge[1:] + edge[:1]):
+            faces.append((a, a + base, b + base, b))
+        return self.add(verts, faces, mat, at, mirror)
+
+    def bolts(self, skin, spots, mat="Steel", radius=0.0042, lift=0.006, at=None, mirror=False):
+        for u, t in spots:
+            m = (at or Matrix()) @ skin.mount(u, t, lift) @ place(rx=90)
+            self.tube(radius, 0.005, mat, m, mirror, seg=6)
+        return self
+
+    def hose(self, path, radius, mat, mirror=False, seg=28, sides=10, ribs=False):
+        """Round cable along a curve, optionally ribbed like a bellows."""
+        verts, faces = [], []
+        for i in range(seg + 1):
+            p, ahead = spline(path, i / seg)
+            side = ahead.cross(Vector((0.13, 0.31, 0.94))).normalized()
+            up = side.cross(ahead)
+            r = radius * (0.8 if ribs and i % 2 else 1)
+            verts += [p + (side * math.cos(a) + up * math.sin(a)) * r for a in (math.tau * k / sides for k in range(sides))]
+        for i in range(seg):
+            for k in range(sides):
+                m = (k + 1) % sides
+                faces.append((i * sides + k, i * sides + m, (i + 1) * sides + m, (i + 1) * sides + k))
+        faces += [tuple(reversed(range(sides))), tuple(range(seg * sides, (seg + 1) * sides))]
+        return self.add(verts, faces, mat, None, mirror)
 
     def build(self, parent=None):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)

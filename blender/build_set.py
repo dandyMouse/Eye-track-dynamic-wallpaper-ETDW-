@@ -1,4 +1,4 @@
-"""Room, pylon and label-tag blockouts."""
+"""Room, pylon and label tags."""
 import random
 
 from mathutils import Vector
