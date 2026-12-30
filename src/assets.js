@@ -5,12 +5,8 @@ const loader = new GLTFLoader();
 const model = async (name) =>
   (await loader.loadAsync(new URL(`models/${name}.glb`, document.baseURI).href)).scene;
 
-// Scale and height for each candidate. They sink into the floor so the cut-off base never shows.
-const MECHS = [
-  { name: 'mech-a', scale: 1.32, y: -0.60 },
-  { name: 'mech-b', scale: 1.22, y: -0.60 },
-  { name: 'mech-c', scale: 1.18, y: -0.62 },
-];
+// Scale and height of the mech. It sinks into the floor so the cut-off base never shows.
+const MECH = { scale: 1.27, y: -0.535, z: -0.5 };
 const ROOM_ASPECT = 16 / 9; // what the room was modelled at
 
 // Positions in screen heights, z = 0 at the glass. x is a fraction of the window's width.
@@ -28,7 +24,7 @@ const TAGS = [
  * different display only means calling fit() with its size in centimetres.
  */
 export async function loadWorld() {
-  const [room, pylon, tagSet, ...mechs] = await Promise.all(['room', 'pylon', 'tags', ...MECHS.map((m) => m.name)].map(model));
+  const [room, pylon, tagSet, mech] = await Promise.all(['room', 'pylon', 'tags', 'mech'].map(model));
   const world = new Group();
   const spread = []; // things whose x follows the window's width
 
@@ -45,18 +41,20 @@ export async function loadWorld() {
     tag.scale.setScalar(scale);
     put(tag, x, y, z);
   }
-  mechs.forEach((mech, i) => {
-    mech.scale.setScalar(MECHS[i].scale);
-    mech.position.set(0, MECHS[i].y, -0.5);
-    world.add(mech);
-  });
+  mech.scale.setScalar(MECH.scale);
+  mech.position.set(0, MECH.y, MECH.z);
+  world.add(mech);
 
-  const showMech = (index) => mechs.forEach((mech, i) => { mech.visible = i === index; });
-  showMech(0);
+  // The room's shell would block the light, so it only receives.
+  world.traverse((o) => {
+    if (o.isMesh) o.receiveShadow = true;
+  });
+  for (const object of [mech, ...spread.map((s) => s.object)]) {
+    object.traverse((o) => { o.castShadow = true; });
+  }
 
   return {
     object: world,
-    showMech,
     fit({ widthCm, heightCm }) {
       const aspect = widthCm / heightCm;
       world.scale.setScalar(heightCm);

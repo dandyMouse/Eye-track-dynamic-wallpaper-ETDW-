@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, Color, DirectionalLight, PerspectiveCamera, PMREMGenerator, Scene, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Color, DirectionalLight, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadWorld } from './assets.js';
 import { createCalibration } from './calibration.js';
@@ -16,10 +16,27 @@ const scene = new Scene();
 scene.background = new Color(0x1a1b1e);
 // Neutral studio lighting for judging shapes. Phase 3 replaces it.
 scene.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.45;
-const key = new DirectionalLight(0xffffff, 2.2);
-key.position.set(-0.6, 1, 1);
-scene.add(key);
+scene.environmentIntensity = 0.38;
+const key = new DirectionalLight(0xffffff, 2.6);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.radius = 3;
+key.shadow.intensity = 0.85;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = PCFShadowMap;
+renderer.shadowMap.autoUpdate = false; // nothing moves yet, so one shadow pass is enough
+scene.add(key, key.target);
+
+/** Aims the key light through the glass and wraps its shadow round the whole room. */
+function fitLight({ widthCm: w, heightCm: h }) {
+  key.position.set(-0.45 * h, 1.15 * h, 1.5 * h);
+  key.target.position.set(0, -0.1 * h, -0.5 * h);
+  const reach = Math.hypot(w, h * 1.6) / 2;
+  Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.1 * h, far: 5 * h });
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.normalBias = 0.003 * h;
+  renderer.shadowMap.needsUpdate = true;
+}
 const camera = new PerspectiveCamera();
 
 const mouse = createMouse();
@@ -45,6 +62,7 @@ function resize() {
   greybox = buildGreybox(view);
   scene.add(greybox);
   world?.fit(view);
+  fitLight(view);
   updateVisibility();
 }
 
@@ -52,6 +70,7 @@ function resize() {
 function updateVisibility() {
   greybox.visible = showGreybox || !world;
   if (world) world.object.visible = !showGreybox;
+  renderer.shadowMap.needsUpdate = true;
 }
 addEventListener('resize', resize);
 resize();
@@ -59,6 +78,7 @@ resize();
 loadWorld().then((loaded) => {
   world = loaded;
   world.fit(view);
+  fitLight(view);
   scene.add(world.object);
   updateVisibility();
 }).catch((error) => {
@@ -108,9 +128,6 @@ const keys = {
   w: toggleWebcam,
   c: () => { notice = webcam.centre() ? '' : 'Turn the webcam on and face it to centre.'; },
   g: () => { showGreybox = !showGreybox; updateVisibility(); },
-  1: () => world?.showMech(0),
-  2: () => world?.showMech(1),
-  3: () => world?.showMech(2),
   k: () => calibration.toggle(),
   f: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
   h: () => { hud.hidden = !hud.hidden; },
