@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ETDW</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="hud">
+      <div id="readout"></div>
+      <div><kbd>W</kbd> webcam on/off <kbd>C</kbd> centre on me <kbd>F</kbd> fullscreen <kbd>H</kbd> hide this <kbd>Wheel</kbd> distance <kbd>K</kbd> calibrate</div>
+    </div>
+    <section id="calibration" aria-label="Calibration" hidden>
+      <h1>Screen size</h1>
+      <p>Hold a bank card against the screen and drag the slider until the outline matches it.</p>
+      <div id="card"></div>
+      <input id="card-size" type="range" min="150" max="900" step="0.5" aria-label="Card width" />
+      <p id="card-result"></p>
+      <h1>Your position</h1>
+      <p>
+        Go fullscreen with the webcam on. Sit straight in front of the screen with your eyes level with its middle,
+        measure from your eyes to the screen, then press Set.
+      </p>
+      <p class="row">
+        <label>Distance <input id="distance" type="number" min="25" max="150" value="60" /> cm</label>
+        <button id="distance-set" type="button">Set</button>
+        <span id="distance-result" role="status"></span>
+      </p>
+      <button id="calibration-close" type="button">Done</button>
+    </section>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

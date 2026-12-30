@@ -1,0 +1,7 @@
+node_modules/
+dist/
+# Downloaded by scripts/setup-tracking.mjs
+public/mediapipe/
+.DS_Store
+Thumbs.db
+*.blend1
