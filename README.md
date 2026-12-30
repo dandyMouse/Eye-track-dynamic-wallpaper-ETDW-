@@ -12,7 +12,8 @@ Double-click `start.bat`, or:
 
 Then open http://localhost:5173 in Chrome or Edge. Needs Node.js 22.12 or newer.
 
-The first run downloads MediaPipe's face model (3.6 MB). Webcam frames never leave the computer.
+The first run downloads MediaPipe's face model (3.6 MB). After that nothing is sent
+anywhere: webcam frames are processed in the page, and the page blocks MediaPipe's usage metrics.
 
 ## Set it up once
 
@@ -22,6 +23,16 @@ The first run downloads MediaPipe's face model (3.6 MB). Webcam frames never lea
 
 Press `C` any time to re-centre on where you are sitting. Calibration is saved in the
 browser. The webcam is assumed to be top centre; change that in `src/config.js`.
+
+## Models
+
+`G` shows the grey-box test pattern.
+
+- `blender/scenes/*.blend` can be opened and edited; the page loads `public/models/*.glb`.
+- `blender/build.py` regenerates both from code, overwriting `blender/scenes`:
+  `blender --background --factory-startup --python blender/build.py`
+- 1 Blender unit = 1 screen height. Front faces -Y. Keep the object names
+  Head, Jaw, Armour, Frame and Lens: the page will animate them.
 
 ## Working on it
 

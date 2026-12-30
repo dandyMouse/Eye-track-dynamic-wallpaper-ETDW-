@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Network requests may only go to this page's own server. MediaPipe otherwise reports usage metrics to Google. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' ws://localhost:5173 blob: data:" />
     <title>ETDW</title>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
@@ -10,7 +12,7 @@
     <canvas id="view"></canvas>
     <div id="hud">
       <div id="readout"></div>
-      <div><kbd>W</kbd> webcam on/off <kbd>C</kbd> centre on me <kbd>F</kbd> fullscreen <kbd>H</kbd> hide this <kbd>Wheel</kbd> distance <kbd>K</kbd> calibrate</div>
+      <div><kbd>W</kbd> webcam on/off <kbd>C</kbd> centre on me <kbd>F</kbd> fullscreen <kbd>H</kbd> hide this <kbd>Wheel</kbd> distance <kbd>K</kbd> calibrate <kbd>G</kbd> grey boxes</div>
     </div>
     <section id="calibration" aria-label="Calibration" hidden>
       <h1>Screen size</h1>

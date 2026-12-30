@@ -1,7 +1,6 @@
 import {
-  BoxGeometry, BufferGeometry, DirectionalLight, Float32BufferAttribute, Group,
-  HemisphereLight, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, PlaneGeometry,
+  BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial,
+  LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
 } from 'three';
 
 const DIVISIONS = 8;
@@ -59,9 +58,6 @@ export function buildGreybox({ widthCm: w, heightCm: h }) {
     }
   }
 
-  const sun = new DirectionalLight(0xffffff, 2);
-  sun.position.set(-w, h * 1.5, h * 2);
-  group.add(new HemisphereLight(0xffffff, 0x3a3d45, 1.4), sun);
   return group;
 }
 
