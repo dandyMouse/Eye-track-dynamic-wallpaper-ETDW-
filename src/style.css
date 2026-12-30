@@ -1,2 +1,11 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
 #view { display: block; width: 100vw; height: 100vh; }
+
+#hud {
+  position: fixed; left: 16px; bottom: 16px; padding: 10px 12px; border-radius: 6px;
+  background: rgb(15 16 18 / 0.85); color: #d9dce1; font: 13px/1.7 system-ui, sans-serif;
+}
+#hud[hidden] { display: none; }
+#readout { font-variant-numeric: tabular-nums; }
+kbd { padding: 0 5px; border: 1px solid #666b75; border-radius: 3px; font: inherit; }
+kbd:not(:first-child) { margin-left: 8px; }
